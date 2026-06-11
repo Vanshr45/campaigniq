@@ -26,8 +26,10 @@ export default function ChatWindow() {
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [sidebarRefreshToken, setSidebarRefreshToken] = useState(0);
+  const [exportOpen, setExportOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -87,6 +89,16 @@ export default function ChatWindow() {
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (exportRef.current && !exportRef.current.contains(event.target as Node)) {
+        setExportOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
 
   async function submitMessage(rawMessage: string, messageAttachments: ChatAttachment[] = []) {
     const trimmed = rawMessage.trim();
@@ -220,7 +232,7 @@ export default function ChatWindow() {
   }
 
   if (!authReady) {
-    return <div className="p-10 text-slate-500">Loading CampaignIQ...</div>;
+    return <div className="p-10 text-slate-500 dark:text-[#a0a0a0]">Loading CampaignIQ...</div>;
   }
 
   function handleSessionDeleted(deletedSessionId: string) {
@@ -235,8 +247,57 @@ export default function ChatWindow() {
     router.replace("/chat");
   }
 
+  function downloadBlob(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportAsTxt() {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const displayDate = new Date().toLocaleDateString("en-IN");
+    const title = sessionId ?? "New Chat";
+    const divider = "─".repeat(40);
+    const body = messages
+      .map((m) => `${m.role === "user" ? "You" : "Assistant"}: ${m.content}`)
+      .join("\n\n");
+    downloadBlob(
+      new Blob(
+        [`CampaignIQ — Chat Export\nSession: ${title}\nDate: ${displayDate}\n${divider}\n\n${body}`],
+        { type: "text/plain" }
+      ),
+      `campaigniq-chat-${dateStr}.txt`
+    );
+    setExportOpen(false);
+  }
+
+  function exportAsMd() {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const displayDate = new Date().toLocaleDateString("en-IN");
+    const title = sessionId ?? "New Chat";
+    const body = messages
+      .map((m) => `${m.role === "user" ? "**User**" : "**Assistant**"}: ${m.content}`)
+      .join("\n\n");
+    downloadBlob(
+      new Blob(
+        [`# CampaignIQ Chat Export\n**Session:** ${title}\n**Date:** ${displayDate}\n---\n\n${body}`],
+        { type: "text/markdown" }
+      ),
+      `campaigniq-chat-${dateStr}.md`
+    );
+    setExportOpen(false);
+  }
+
+  function exportAsPdf() {
+    setExportOpen(false);
+    window.print();
+  }
+
   return (
-    <div className="flex h-[calc(100vh-92px)] overflow-hidden bg-white">
+    <div className="flex h-[calc(100vh-92px)] overflow-hidden bg-white dark:bg-[#0f0f0f]">
       <div className="hidden md:block">
         <ChatSidebar
           activeSessionId={sessionId}
@@ -245,14 +306,14 @@ export default function ChatWindow() {
           refreshToken={sidebarRefreshToken}
         />
       </div>
-      <section className="flex min-w-0 flex-1 flex-col bg-[#f7f7fb]">
-        <div className="flex h-24 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-8 md:px-12">
+      <section className="flex min-w-0 flex-1 flex-col bg-[#f7f7fb] dark:bg-[#0f0f0f]">
+        <div className="flex h-24 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-8 dark:border-[#2a2a2a] dark:bg-[#111111] md:px-12">
           <div className="flex items-center gap-5">
-            <div className="grid h-14 w-14 place-items-center rounded-full bg-blue-100 text-primary">
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-blue-100 text-primary dark:bg-blue-950/40 dark:text-blue-300">
               <BotIcon className="h-7 w-7" />
             </div>
             <div>
-              <h1 className="font-heading text-2xl font-extrabold text-slate-950">AI Campaign Advisor</h1>
+              <h1 className="font-heading text-2xl font-extrabold text-slate-950 dark:text-[#f0f0f0]">AI Campaign Advisor</h1>
               <div className="mt-1 flex items-center gap-2 text-sm font-semibold text-emerald-600">
                 <span className="h-3 w-3 rounded-full bg-emerald-400" />
                 ONLINE
@@ -260,23 +321,54 @@ export default function ChatWindow() {
             </div>
           </div>
           <div className="hidden gap-4 md:flex">
-            <button className="grid h-12 w-12 place-items-center rounded-full border border-slate-200 text-slate-700 transition hover:bg-slate-50" aria-label="Search">
+            <button className="grid h-12 w-12 place-items-center rounded-full border border-slate-200 text-slate-700 transition hover:bg-slate-50 dark:border-[#2a2a2a] dark:text-[#a0a0a0] dark:hover:bg-[#1a1a1a]" aria-label="Search">
               <span className="text-2xl">⌕</span>
             </button>
-            <button className="grid h-12 w-12 place-items-center rounded-full border border-slate-200 text-slate-700 transition hover:bg-slate-50" aria-label="More">
-              <span className="text-2xl">⋮</span>
-            </button>
+            <div ref={exportRef} className="relative">
+              <button
+                onClick={() => setExportOpen((prev) => !prev)}
+                className="grid h-12 w-12 place-items-center rounded-full border border-slate-200 text-slate-700 transition hover:bg-slate-50 dark:border-[#2a2a2a] dark:text-[#a0a0a0] dark:hover:bg-[#1a1a1a]"
+                aria-label="Export chat"
+                title="Export chat"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="h-5 w-5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+              </button>
+              {exportOpen && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-[#2a2a2a] dark:bg-[#1a1a1a]">
+                  <button
+                    onClick={exportAsPdf}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:text-[#a0a0a0] dark:hover:bg-[#2a2a2a]"
+                  >
+                    <span>📄</span> Export as PDF
+                  </button>
+                  <button
+                    onClick={exportAsMd}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:text-[#a0a0a0] dark:hover:bg-[#2a2a2a]"
+                  >
+                    <span>📝</span> Export as Markdown
+                  </button>
+                  <button
+                    onClick={exportAsTxt}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:text-[#a0a0a0] dark:hover:bg-[#2a2a2a]"
+                  >
+                    <span>📋</span> Export as Text
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-10 md:px-16">
           <div className="mx-auto max-w-5xl">
-            <div className="mx-auto mb-10 w-fit rounded-full bg-slate-200 px-4 py-2 text-sm font-bold uppercase tracking-wider text-slate-500">Today</div>
+            <div className="mx-auto mb-10 w-fit rounded-full bg-slate-200 px-4 py-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:bg-[#1a1a1a] dark:text-[#a0a0a0]">Today</div>
             {messages.length === 0 && !loading ? (
-              <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/80 px-8 py-14 text-center shadow-sm">
+              <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/80 px-8 py-14 text-center shadow-sm dark:border-[#2a2a2a] dark:bg-[#1a1a1a]/80">
                 <div className="mx-auto max-w-2xl">
-                  <h2 className="font-heading text-3xl font-extrabold text-slate-900">No messages yet</h2>
-                  <p className="mt-4 text-lg leading-8 text-slate-500">
+                  <h2 className="font-heading text-3xl font-extrabold text-slate-900 dark:text-[#f0f0f0]">No messages yet</h2>
+                  <p className="mt-4 text-lg leading-8 text-slate-500 dark:text-[#a0a0a0]">
                     Start a new conversation about your campaign. New accounts begin with an empty history, and only your real chats are saved.
                   </p>
                 </div>
@@ -292,13 +384,13 @@ export default function ChatWindow() {
                   />
                 ))}
                 {loading && (
-                  <div className="ml-16 w-fit rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
-                    <span className="animate-pulse text-slate-500">CampaignIQ is thinking...</span>
+                  <div className="ml-16 w-fit rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-sm dark:border-[#2a2a2a] dark:bg-[#1a1a1a]">
+                    <span className="animate-pulse text-slate-500 dark:text-[#a0a0a0]">CampaignIQ is thinking...</span>
                   </div>
                 )}
                 {hasDataInsight && (
                   <div className="flex justify-center pt-4">
-                    <div className="rounded-full border border-blue-200 bg-blue-100 px-8 py-4 font-heading text-lg font-bold text-primary">
+                    <div className="rounded-full border border-blue-200 bg-blue-100 px-8 py-4 font-heading text-lg font-bold text-primary dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-300">
                       ✨ Insight: Similar campaigns peaked at ₹45 lakh funding goals last quarter.
                     </div>
                   </div>
@@ -309,23 +401,23 @@ export default function ChatWindow() {
           </div>
         </div>
 
-        <form onSubmit={sendMessage} className="shrink-0 border-t border-slate-100 bg-white px-5 py-7 md:px-12">
+        <form onSubmit={sendMessage} className="shrink-0 border-t border-slate-100 bg-white px-5 py-7 dark:border-[#2a2a2a] dark:bg-[#111111] md:px-12">
           <div className="mx-auto max-w-5xl">
             {attachments.length ? (
               <div className="mb-4 flex flex-wrap gap-3">
                 {attachments.map((attachment, index) => (
-                  <div key={`${attachment.name}-${index}`} className="max-w-xs rounded-2xl border border-slate-200 bg-[#f7f7fb] px-4 py-3">
+                  <div key={`${attachment.name}-${index}`} className="max-w-xs rounded-2xl border border-slate-200 bg-[#f7f7fb] px-4 py-3 dark:border-[#2a2a2a] dark:bg-[#1a1a1a]">
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-slate-900">{attachment.name}</div>
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div className="truncate text-sm font-semibold text-slate-900 dark:text-[#f0f0f0]">{attachment.name}</div>
+                        <div className="mt-1 text-xs text-slate-500 dark:text-[#a0a0a0]">
                           {attachment.type || "File"} · {Math.max(1, Math.round(attachment.size / 1024))} KB
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => removeAttachment(index)}
-                        className="text-lg text-slate-400 transition hover:text-slate-700"
+                        className="text-lg text-slate-400 transition hover:text-slate-700 dark:hover:text-[#f0f0f0]"
                         aria-label={`Remove ${attachment.name}`}
                       >
                         ×
@@ -355,17 +447,17 @@ export default function ChatWindow() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-slate-200 text-2xl text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-slate-200 text-2xl text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-[#2a2a2a] dark:text-[#a0a0a0] dark:hover:bg-[#1a1a1a] dark:hover:text-[#f0f0f0]"
                 aria-label="Attach file"
               >
                 +
               </button>
-              <div className="flex min-w-0 flex-1 items-center rounded-full border border-slate-200 bg-[#f7f7fb] px-7 py-3 shadow-sm">
+              <div className="flex min-w-0 flex-1 items-center rounded-full border border-slate-200 bg-[#f7f7fb] px-7 py-3 shadow-sm dark:border-[#2a2a2a] dark:bg-[#1a1a1a]">
               <input
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="Ask me about your campaign or upload files..."
-                className="min-w-0 flex-1 bg-transparent text-lg text-slate-900 outline-none placeholder:text-slate-400"
+                className="min-w-0 flex-1 bg-transparent text-lg text-slate-900 outline-none placeholder:text-slate-400 dark:text-[#f0f0f0] dark:placeholder:text-[#a0a0a0]"
               />
                 <button
                   type="submit"
@@ -376,14 +468,63 @@ export default function ChatWindow() {
                   ▶
                 </button>
               </div>
-              <button type="button" className="text-3xl text-slate-400 transition hover:text-slate-600" aria-label="Voice input">♩</button>
+              <button type="button" className="text-3xl text-slate-400 transition hover:text-slate-600 dark:hover:text-[#f0f0f0]" aria-label="Voice input">♩</button>
             </div>
           </div>
-          <div className="mt-6 text-center text-xs font-bold uppercase tracking-[0.28em] text-slate-300">
+          <div className="mt-6 text-center text-xs font-bold uppercase tracking-[0.28em] text-slate-300 dark:text-[#a0a0a0]">
             Powered by CampaignIQ AI Engine V2.4
           </div>
         </form>
       </section>
+
+      {/* Print-only area — rendered in DOM but hidden; revealed by @media print below */}
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          #ciq-print-area { display: block !important; visibility: visible; position: fixed; inset: 0; padding: 2rem; background: white; overflow: auto; }
+          #ciq-print-area * { visibility: visible; }
+        }
+      `}</style>
+      <div id="ciq-print-area" style={{ display: "none" }}>
+        <div style={{ fontFamily: "sans-serif", maxWidth: "720px", margin: "0 auto" }}>
+          <h1 style={{ fontSize: "1.4rem", fontWeight: 800, marginBottom: "0.2rem" }}>CampaignIQ — Chat Export</h1>
+          <p style={{ color: "#64748b", margin: "0 0 0.1rem" }}>
+            <strong>Session:</strong> {sessionId ?? "New Chat"}
+          </p>
+          <p style={{ color: "#64748b", margin: "0 0 1.25rem" }}>
+            <strong>Date:</strong>{" "}
+            {new Date().toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" })}
+          </p>
+          <hr style={{ borderColor: "#e2e8f0", marginBottom: "1.5rem" }} />
+          {messages.map((m, i) => (
+            <div
+              key={i}
+              style={{
+                marginBottom: "1.25rem",
+                display: "flex",
+                justifyContent: m.role === "user" ? "flex-end" : "flex-start",
+              }}
+            >
+              <div
+                style={{
+                  maxWidth: "72%",
+                  background: m.role === "user" ? "#0F52FF" : "#f1f5f9",
+                  color: m.role === "user" ? "#fff" : "#0f172a",
+                  borderRadius: "12px",
+                  padding: "0.6rem 0.9rem",
+                  fontSize: "0.85rem",
+                  lineHeight: 1.6,
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: "0.7rem", opacity: 0.7, marginBottom: "0.2rem" }}>
+                  {m.role === "user" ? "You" : "AI Advisor"}
+                </div>
+                {m.content}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -20,7 +20,7 @@ function AttachmentCard({ attachment, compact = false }: { attachment: ChatAttac
   const isImage = attachment.type.startsWith("image/") && attachment.dataUrl;
 
   return (
-    <div className={`rounded-2xl border border-slate-200 bg-white/70 ${compact ? "p-3" : "p-4"}`}>
+    <div className={`rounded-2xl border border-slate-200 bg-white/70 dark:border-[#2a2a2a] dark:bg-[#1a1a1a] ${compact ? "p-3" : "p-4"}`}>
       {isImage ? (
         <img
           src={attachment.dataUrl}
@@ -30,8 +30,8 @@ function AttachmentCard({ attachment, compact = false }: { attachment: ChatAttac
       ) : null}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-slate-900">{attachment.name}</div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="truncate text-sm font-semibold text-slate-900 dark:text-[#f0f0f0]">{attachment.name}</div>
+          <div className="mt-1 text-xs text-slate-500 dark:text-[#a0a0a0]">
             {attachment.type || "File"} · {formatAttachmentSize(attachment.size)}
           </div>
         </div>
@@ -92,11 +92,11 @@ function SqlQueryPanel({ sql }: { sql: string }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="ml-16 mt-3 max-w-[78%] rounded-xl border border-slate-200 bg-white text-xs shadow-sm">
+    <div className="ml-16 mt-3 max-w-[78%] rounded-xl border border-slate-200 bg-white text-xs shadow-sm dark:border-[#2a2a2a] dark:bg-[#1a1a1a]">
       <button
         type="button"
         onClick={() => setExpanded((current) => !current)}
-        className="flex w-full items-center gap-2 px-4 py-3 text-left font-bold text-slate-700 transition hover:bg-slate-50"
+        className="flex w-full items-center gap-2 px-4 py-3 text-left font-bold text-slate-700 transition hover:bg-slate-50 dark:text-[#f0f0f0] dark:hover:bg-[#242424]"
         aria-expanded={expanded}
       >
         <span className="text-primary">
@@ -106,7 +106,7 @@ function SqlQueryPanel({ sql }: { sql: string }) {
         <svg
           viewBox="0 0 20 20"
           aria-hidden="true"
-          className={`ml-auto h-4 w-4 text-slate-500 transition-transform ${expanded ? "rotate-180" : ""}`}
+          className={`ml-auto h-4 w-4 text-slate-500 transition-transform dark:text-[#a0a0a0] ${expanded ? "rotate-180" : ""}`}
         >
           <path d="M5.5 7.5 10 12l4.5-4.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
         </svg>
@@ -150,7 +150,7 @@ export default function MessageBubble({ message, onQuickAction, disabled = false
         <div className="mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-white shadow-sm">
           <span className="text-sm">AI</span>
         </div>
-        <div className="max-w-[78%] rounded-2xl border border-slate-200 bg-white px-8 py-6 text-lg leading-8 text-slate-900 shadow-sm">
+        <div className="max-w-[78%] rounded-2xl border border-slate-200 bg-white px-8 py-6 text-lg leading-8 text-slate-900 shadow-sm dark:border-[#2a2a2a] dark:bg-[#1a1a1a] dark:text-[#f0f0f0]">
           {message.attachments?.length ? (
             <div className="mb-5 space-y-3">
               {message.attachments.map((attachment, index) => (
@@ -166,7 +166,7 @@ export default function MessageBubble({ message, onQuickAction, disabled = false
               type="button"
               disabled={disabled || !onQuickAction}
               onClick={() => onQuickAction?.("Analyze similar Indian campaigns for my idea and show what funding goals, positioning, and reward tiers tend to work best.")}
-              className="rounded-full bg-blue-100 px-4 py-2 text-sm font-bold text-primary transition hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-full bg-blue-100 px-4 py-2 text-sm font-bold text-primary transition hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
             >
               Analyze similar Indian campaigns
             </button>
@@ -174,7 +174,7 @@ export default function MessageBubble({ message, onQuickAction, disabled = false
               type="button"
               disabled={disabled || !onQuickAction}
               onClick={() => onQuickAction?.("Estimate my INR buffer for this campaign, including platform fees, taxes, fulfillment risk, and a safe contingency range.")}
-              className="rounded-full bg-blue-100 px-4 py-2 text-sm font-bold text-primary transition hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-full bg-blue-100 px-4 py-2 text-sm font-bold text-primary transition hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
             >
               Estimate my INR buffer
             </button>
