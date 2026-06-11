@@ -1,53 +1,57 @@
-# CampaignIQ - AI Crowdfunding Advisor
+# CampaignIQ 🚀
 
-Full-stack college project built with Next.js 14, Tailwind CSS, Prisma, SQLite, and the Groq API.
+> AI-powered crowdfunding advisor for the Indian market
 
-## Setup
+CampaignIQ is an intelligent chatbot that helps campaign creators on Indian crowdfunding platforms (Ketto, Milaap, Wishberry) analyse, optimise, and launch successful campaigns using LLM-powered insights.
 
-1. Install dependencies:
+**Live Demo → [aichat-six-gamma.vercel.app](https://aichat-six-gamma.vercel.app)**
 
-```bash
-npm install
-```
+## Features
 
-2. Configure environment variables in `.env`:
+- 🤖 **AI Campaign Advisor** — Multi-turn conversation with context memory
+- 👁️ **Vision Pipeline** — Upload campaign images for visual analysis (LLaMA 4 Scout)
+- 📁 **File Attachments** — Attach CSVs, JSONs, or text files for data-driven insights
+- 🔐 **Authentication** — Secure signup/login with bcrypt password hashing
+- 💾 **Session Persistence** — All conversations saved to PostgreSQL, resumable anytime
+- 📱 **Responsive UI** — Works on mobile, tablet, and desktop
 
-```bash
-DATABASE_URL="postgresql://..."
-GROQ_API_KEY="your_groq_api_key_here"
-```
+## Tech Stack
 
-3. Create the local database:
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 14 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| AI Model | Groq API — LLaMA 3.1 8B + LLaMA 4 Scout 17B (vision) |
+| Database | PostgreSQL (prod) / SQLite (dev) |
+| ORM | Prisma 5 |
+| Auth | bcryptjs |
+| Deployment | Vercel |
 
-```bash
-npx prisma migrate dev
-```
+## Getting Started
 
-4. Start the development server:
+Clone the repo and install dependencies:
 
-```bash
-npm run dev
-```
+    git clone https://github.com/Vanshr45/campaigniq.git
+    cd campaigniq
+    npm install
 
-Open `http://localhost:3000`.
+Add environment variables to .env:
 
-## Pages
+    GROQ_API_KEY=your_key_here
+    DATABASE_URL=your_postgres_url
 
-- `/` - Landing page
-- `/how-it-works` - Step-by-step campaign workflow
-- `/chat` - AI campaign advisor chat
-- `/about` - Project and founders page
+Run database migrations and start dev server:
 
-## API
+    npx prisma migrate dev
+    npm run dev
 
-- `POST /api/chat` - Sends a message to Groq and stores the conversation
-- `GET /api/sessions` - Lists chat sessions
-- `POST /api/sessions` - Creates a chat session
-- `GET /api/sessions/[id]` - Loads a session with messages
+Open http://localhost:3000
 
-## Deployment Notes
+## Author
 
-- The app now uses Prisma for users, sessions, and messages.
-- Vercel deployment requires a persistent hosted database. A local SQLite file is fine for development, but not for production chat/auth data.
-- Set `DATABASE_URL` and `GROQ_API_KEY` in Vercel before deploying.
-- The production build runs `prisma db push && next build`, so Prisma will sync the schema to the configured database during the build.
+**Vansh Rana** — B.Tech CSE, Lovely Professional University
+GitHub: https://github.com/vanshr45
+LinkedIn: https://www.linkedin.com/in/vansh-rana0429
+
+Built as part of a Data Science and AI portfolio. Targeting DS/SWE internships 2026.
